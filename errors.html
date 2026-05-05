@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Type I and Type II Errors</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      background: linear-gradient(to right, #eef2ff, #f8fbff);
+    }
+
+    canvas {
+      margin-top: 10px;
+    }
+
+    button {
+      padding: 8px 16px;
+      margin: 5px;
+      border-radius: 8px;
+      border: none;
+      background-color: #4f46e5;
+      color: white;
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      width: 60px;
+      padding: 4px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div>
+  <a href="index.html">Home</a> |
+  <a href="clt.html">CLT Demo</a> |
+  <a href="errors.html">Type I / II Errors</a>
+</div>
+
+<hr>
+
+<h2>Type I and Type II Error Simulator</h2>
+
+<label>Decision Threshold:</label>
+
+<input type="range" id="thresholdSlider" min="0" max="100" value="50">
+<input type="number" id="thresholdInput" min="0" max="1" step="0.01" value="0.5">
+
+<span id="thresholdValue">0.50</span>
+
+<p id="insight"></p>
+
+<canvas id="chart" width="700" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
+
+const slider = document.getElementById("thresholdSlider");
+const input = document.getElementById("thresholdInput");
+const display = document.getElementById("thresholdValue");
+
+// When slider moves → update input box
+slider.oninput = () => {
+  let value = slider.value / 100;
+  input.value = value.toFixed(2);
+  display.innerHTML = value.toFixed(2);
+  draw();
+};
+
+// When user types → update slider
+input.oninput = () => {
+  let value = parseFloat(input.value);
+
+  if (isNaN(value) || value < 0 || value > 1) return;
+
+  slider.value = value * 100;
+  display.innerHTML = value.toFixed(2);
+  draw();
+};
+
+
+// Normal distribution function
+function normal(x, mean, sd) {
+  return (1 / (sd * Math.sqrt(2 * Math.PI))) *
+         Math.exp(-0.5 * ((x - mean) / sd) ** 2);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  let threshold = parseFloat(input.value);
+
+
+  // Draw axes
+  ctx.beginPath();
+  ctx.moveTo(50, 350);
+  ctx.lineTo(650, 350);
+  ctx.stroke();
+
+  // Draw distributions
+  for (let i = 0; i < 600; i++) {
+    let x = i / 600;
+
+    let yNull = normal(x, 0.4, 0.1);
+    let yAlt = normal(x, 0.6, 0.1);
+
+    let scale = 10000;
+
+    // Null (blue)
+    ctx.fillStyle = "rgba(0, 100, 255, 0.3)";
+    ctx.fillRect(i + 50, 350, 1, -yNull * scale);
+
+    // Alternative (red)
+    ctx.fillStyle = "rgba(255, 50, 50, 0.3)";
+    ctx.fillRect(i + 50, 350, 1, -yAlt * scale);
+
+    // Shade Type I error (blue beyond threshold)
+    if (x > threshold) {
+      ctx.fillStyle = "rgba(0, 0, 255, 0.8)";
+      ctx.fillRect(i + 50, 350, 1, -yNull * scale);
+    }
+
+    // Shade Type II error (red before threshold)
+    if (x < threshold) {
+      ctx.fillStyle = "rgba(255, 0, 0, 0.8)";
+      ctx.fillRect(i + 50, 350, 1, -yAlt * scale);
+    }
+  }
+
+  // Draw threshold line
+  let tx = threshold * 600 + 50;
+
+  ctx.strokeStyle = "black";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(tx, 50);
+  ctx.lineTo(tx, 350);
+  ctx.stroke();
+
+  ctx.fillStyle = "black";   // force black text
+  ctx.font = "12px Arial";   // (optional but good for consistency)
+  ctx.fillText("Threshold", tx - 20, 40);
+
+  updateInsight(threshold);
+}
+
+function updateInsight(threshold) {
+  const text = document.getElementById("insight");
+
+  if (threshold < 0.4) {
+    text.innerHTML =
+      "Low threshold → You detect many real effects (low Type II error), but risk many false positives (high Type I error).";
+  } 
+  else if (threshold < 0.6) {
+    text.innerHTML =
+      "Balanced threshold → Trade-off between Type I and Type II errors.";
+  } 
+  else {
+    text.innerHTML =
+      "High threshold → You avoid false positives, but miss many real effects (high Type II error).";
+  }
+}
+
+// Initial draw
+draw();
+</script>
+
+</body>
+</html>

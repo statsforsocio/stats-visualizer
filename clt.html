@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: linear-gradient(to right, #eef2ff, #f8fbff);
+}
+
+canvas {
+  border: none;
+  margin-top: 10px;
+}
+
+button {
+  padding: 8px 16px;
+  margin: 5px;
+  border-radius: 8px;
+  border: none;
+  background-color: #4f46e5;
+  color: white;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  background-color: #3730a3;
+}
+
+input, select {
+  margin: 5px;
+}
+
+h2 {
+  color: #333;
+}
+</style>
+
+<body>
+
+<div>
+  <a href="index.html">Home</a> |
+  <a href="clt.html">CLT Demo</a> |
+  <a href="errors.html">Type I / II Errors</a>
+</div>
+
+<hr>
+
+<h2>Central Limit Theorem Simulator</h2>
+
+<label>Sample Size: </label>
+<input type="range" id="sampleSize" min="2" max="100" value="10">
+<span id="sampleSizeValue">10</span>
+
+<br><br>
+
+<label>Distribution: </label>
+<select id="distribution">
+  <option value="skewed">Skewed</option>
+  <option value="uniform">Uniform</option>
+  <option value="normal">Normal</option>
+</select>
+
+<br><br>
+
+<label>Speed:</label>
+<input type="range" id="speedSlider" min="10" max="200" value="50">
+<span id="speedValue">50</span>
+
+<br><br>
+
+<button onclick="drawSample()">Draw Sample</button>
+<button onclick="runMany()">Run 100 Samples</button>
+<button onclick="clearData()">Clear</button>
+
+<p id="insight"></p>
+
+<canvas id="chart" width="600" height="400"></canvas>
+
+<script>
+let sampleMeans = [];
+
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
+
+const slider = document.getElementById("sampleSize");
+const sliderValue = document.getElementById("sampleSizeValue");
+
+slider.oninput = () => {
+  sliderValue.innerHTML = slider.value;
+};
+
+const speedSlider = document.getElementById("speedSlider");
+const speedValue = document.getElementById("speedValue");
+
+speedSlider.oninput = () => {
+  speedValue.innerHTML = speedSlider.value;
+};
+
+function getRandomValue() {
+  let dist = document.getElementById("distribution").value;
+
+  if (dist === "uniform") return Math.random();
+
+  if (dist === "skewed") return Math.pow(Math.random(), 2);
+
+  if (dist === "normal") {
+    let u = Math.random();
+    let v = Math.random();
+    let z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    return (z / 4) + 0.5;
+  }
+}
+
+function average(arr) {
+  return arr.reduce((a,b) => a + b, 0) / arr.length;
+}
+
+function drawSample() {
+  let n = parseInt(slider.value);
+
+  let sample = [];
+  for (let i = 0; i < n; i++) {
+    sample.push(getRandomValue());
+  }
+
+  let mean = average(sample);
+  sampleMeans.push(mean);
+
+  drawHistogram();
+  updateInsight(n);
+}
+
+function runMany() {
+  let count = 0;
+  let totalRuns = 100;
+
+  let interval = setInterval(() => {
+    drawSample();
+    count++;
+
+    if (count >= totalRuns) {
+      clearInterval(interval);
+    }
+  }, parseInt(speedSlider.value));
+}
+
+function drawHistogram() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background
+  ctx.fillStyle = "#f9fbff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ``
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Draw axes
+    ctx.beginPath();
+    ctx.moveTo(40, 50);   // y-axis top
+    ctx.lineTo(40, 350);  // y-axis bottom
+    ctx.lineTo(640, 350); // x-axis right
+    ctx.stroke();
+
+  let bins = new Array(20).fill(0);
+
+  sampleMeans.forEach(value => {
+    let index = Math.min(Math.floor(value * 20), 19);
+    bins[index]++;
+  });
+
+  let max = Math.max(...bins);
+
+  if (max === 0) return; // ✅ prevents divide-by-zero bug
+  
+  // Y-axis labels
+  ctx.fillStyle = "black";
+  ctx.font = "10px Arial";
+
+  for (let i = 0; i <= 5; i++) {
+  let value = Math.round((max * i) / 5);
+  let y = 350 - (i / 5) * 300;
+
+  ctx.fillText(value, 10, y);
+  }
+
+
+  for (let i = 0; i < bins.length; i++) {
+    let height = (bins[i] / max) * 300;
+
+    // Gradient color (blue → purple)
+    let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, "#6a5acd");
+    gradient.addColorStop(1, "#00c6ff");
+
+    ctx.fillStyle = gradient;
+
+    ctx.fillRect(i * 30 + 40, 350 - height, 20, height);
+  }
+
+}
+
+function updateInsight(n) {
+  const text = document.getElementById("insight");
+  const dist = document.getElementById("distribution").value;
+
+  let distName = {
+    skewed: "skewed",
+    uniform: "uniform",
+    normal: "normal"
+  }[dist];
+
+  if (sampleMeans.length < 10) {
+    text.innerHTML = "Keep sampling to see the pattern!";
+  } 
+  else if (n < 10) {
+    text.innerHTML = "Small samples from a " + distName + " distribution are very noisy.";
+  } 
+  else if (n < 30) {
+    text.innerHTML = "The sample means are starting to form a normal shape.";
+  } 
+  else {
+    text.innerHTML =
+      "Even though the population is " + distName + ", the sample means are forming a normal distribution. This is the Central Limit Theorem!";
+  }
+}
+
+function clearData() {
+  sampleMeans = [];
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  document.getElementById("insight").innerHTML =
+    "Data cleared. Start sampling again!";
+}
+
+document.getElementById("distribution").onchange = function() {
+  sampleMeans = [];
+  drawHistogram();
+
+  document.getElementById("insight").innerHTML =
+    "Distribution changed. Start sampling again to see the effect.";
+};
+</script>
+
+</body>
+</html>
